@@ -6419,10 +6419,11 @@ function ctCancelarEdicao(){
   }
 
   // campos obrigatórios de cada acidente (o resto é opcional)
-  const SIN_OBRIG = [['reg','N.º Registo'],['dh','Data/Hora'],['local','Local'],['tip','Tipologia']];
+  const SIN_OBRIG = [['reg','N.º Registo'],['dh','Data/Hora'],['local','Local'],['tip','Tipologia'],['orgao','Órgão'],['cter','Cter']];
   function sinFaltaObj(l) {
     const falta = [];
     SIN_OBRIG.forEach(([k,lab]) => { const v = String(l && l[k] != null ? l[k] : '').trim(); if (!v) falta.push(lab); });
+    if (!String(l && l.veic != null ? l.veic : '').trim()) falta.push('Veículos');
     const mor = String(l && l.mn != null ? l.mn : '').trim();
     const grav = String(l && l.gn != null ? l.gn : '').trim();
     if (!mor && !grav) falta.push('Mortos ou F. Graves');
@@ -6441,6 +6442,8 @@ function ctCancelarEdicao(){
       const v = el ? String(el.value || '').trim() : '';
       if (!v) falta.push(lab);
     });
+    const vv = card.querySelector('[data-f="veic"]');
+    if (!vv || !String(vv.value || '').trim()) falta.push('Veículos');
     const m = card.querySelector('[data-f="mn"]'), g = card.querySelector('[data-f="gn"]');
     const mor = m ? String(m.value || '').trim() : '';
     const grav = g ? String(g.value || '').trim() : '';
