@@ -6624,12 +6624,21 @@ function ctCancelarEdicao(){
   // specs: [{row, n}] — linha-modelo (coordenadas originais) e quantas cópias acrescentar abaixo dela
   function _insRows(ws, specs){
     const merges=((ws.model&&ws.model.merges)||[]).slice();
+    // guarda as bordas de todas as células dos intervalos unidos: ao voltar a uni-las o ExcelJS
+    // limpa as bordas das células que não são a de cima à esquerda (ficavam totais sem contorno)
+    const bordas=merges.map(m=>{ const x=m.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/); if(!x) return null;
+      const c1=x[1].charCodeAt(0), c2=x[3].charCodeAt(0), r1=Number(x[2]), r2=Number(x[4]), arr=[];
+      for(let r=r1;r<=r2;r++) for(let c=c1;c<=c2;c++)
+        arr.push({dr:r-r1, dc:c-c1, b:JSON.parse(JSON.stringify(ws.getCell(String.fromCharCode(c)+r).border||{}))});
+      return {x:x, c1:c1, r1:r1, arr:arr}; });
     merges.forEach(m=>{ try{ ws.unMergeCells(m); }catch(e){} });
     specs.slice().sort((a,b)=>b.row-a.row).forEach(s=>{ if(s.n>0) ws.duplicateRow(s.row,s.n,true); });
     const shift=r=>specs.reduce((a,s)=>a+(r>s.row?s.n:0),0);
     merges.forEach(m=>{ const x=m.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/); if(!x) return;
       const r1=Number(x[2]), r2=Number(x[4]);
       try{ ws.mergeCells(x[1]+(r1+shift(r1))+':'+x[3]+(r2+shift(r2))); }catch(e){} });
+    bordas.forEach(info=>{ if(!info) return; const nr=info.r1+shift(info.r1);
+      info.arr.forEach(o=>{ try{ ws.getCell(String.fromCharCode(info.c1+o.dc)+(nr+o.dr)).border=o.b; }catch(e){} }); });
   }
   function _clr(ws,r,cols){ cols.forEach(c=>ws.getCell(c+r).value=null); }
   function _acc(l){ return {B:l.reg,C:l.dh,D:_numx(l.mn),E:l.msi||'-',F:_numx(l.gn),G:l.gsi||'-',H:l.fl||'-',I:l.veic,J:l.tip,K:l.local,L:l.orgao,M:l.cter,N:l.obs}; }
